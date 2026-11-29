@@ -82,6 +82,7 @@ export interface Lead {
   dataSource: string | null;
   emailConsent: boolean;
   doNotContact: boolean;
+  lastContactedAt?: string | null;
   tags: string[];
   createdAt: string;
 }
@@ -103,4 +104,56 @@ export interface LeadFilters {
   area?: string;
   minScore?: number;
   tag?: string;
+}
+
+export interface LeadPatch {
+  businessName?: string;
+  category?: string | null;
+  area?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  email?: string | null;
+  contactName?: string | null;
+  estimatedValue?: number | null;
+  nextAction?: string | null;
+  nextActionAt?: string | null;
+  legalBasis?: string | null;
+  dataSource?: string | null;
+  ownerId?: string | null;
+}
+
+export interface StageInput {
+  id?: string;
+  name: string;
+  color: string;
+  isWon: boolean;
+  isLost: boolean;
+}
+
+/** Fila normalizada de un CSV/Excel importado. */
+export interface ImportRow {
+  businessName: string;
+  category: string | null;
+  area: string | null;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  contactName: string | null;
+  stageName: string | null;
+  estimatedValue: number | null;
+  nextAction: string | null;
+  notes: string | null;
+  tags: string[];
+  doNotContact: boolean;
+  placeId: string | null;
+  rating: number | null;
+  reviewCount: number | null;
+}
+
+export interface ImportResult {
+  added: number;
+  updated: number;
+  skipped: number;
 }

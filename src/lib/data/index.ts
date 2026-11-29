@@ -1,6 +1,8 @@
 import "server-only";
 import { isDemo } from "../env";
-import type { Interaction, Lead, LeadFilters, PlaceResult, SearchParams, Stage } from "../types";
+import type {
+  ImportResult, ImportRow, Interaction, Lead, LeadFilters, LeadPatch, PlaceResult, SearchParams, Stage, StageInput,
+} from "../types";
 import { demoStore } from "./demo";
 import { supabaseStore } from "./supabase";
 
@@ -21,6 +23,20 @@ export interface DataStore {
   addPlaces(places: Omit<PlaceResult, "inCrm">[], source: string): Promise<{ added: number; skipped: number }>;
   /** Para los filtros: categorías, zonas y etiquetas existentes. */
   facets(): Promise<{ categories: string[]; areas: string[]; tags: string[] }>;
+
+  // Fase B: edición del CRM
+  users(): Promise<{ id: string; name: string }[]>;
+  updateLead(id: string, patch: LeadPatch): Promise<void>;
+  moveLead(id: string, stageId: string): Promise<void>;
+  addInteraction(leadId: string, i: { type: string; subject?: string | null; body: string }): Promise<void>;
+  setTags(leadId: string, names: string[]): Promise<void>;
+  /** Registra que el negocio acepta recibir emails comerciales (LSSI art. 21). */
+  markConsent(leadId: string, via: string, note: string): Promise<void>;
+  /** "No contactar": marca el lead y lo añade a la lista de exclusión. */
+  setDoNotContact(leadId: string, reason: string): Promise<void>;
+  saveStages(stages: StageInput[]): Promise<void>;
+  importLeads(rows: ImportRow[], source: string): Promise<ImportResult>;
+  deleteLead(id: string): Promise<void>;
 }
 
 export function getStore(): DataStore {
@@ -60,4 +76,29 @@ export function placeToLeadFields(p: Omit<PlaceResult, "inCrm">) {
     issues: p.signals.filter((s) => PROBLEM_KEYS.has(s.key)).map((s) => s.label),
     scoreBreakdown: p.signals,
   };
+}
+
+/** Busca la etapa por nombre (sin tildes ni mayúsculas) o por los estados del CRM anterior. */
+const OLD_STATUS: Record<string, string> = {
+  nuevo: "nuevo",
+  contactado: "contactado",
+  respondio: "respondio",
+  interesado: "reunion agendada",
+  cerrado: "ganado",
+  descartado: "perdido",
+};
+
+export function norm(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+export function matchStage(stages: Stage[], name: string | null): Stage | undefined {
+  if (!name) return undefined;
+  const n = norm(name);
+  const target = OLD_STATUS[n] ?? n;
+  return stages.find((s) => norm(s.name) === target);
+}
+
+export function emailDomain(email: string | null) {
+  return email?.split("@")[1]?.toLowerCase() ?? null;
 }

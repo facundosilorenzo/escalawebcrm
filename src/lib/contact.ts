@@ -38,3 +38,12 @@ export function permissionMessage(l: Lead): string {
 export function waLink(phone: string, text: string) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
+
+const GENERIC = ["info", "hola", "contacto", "contact", "reservas", "reserva", "citas", "administracion", "admin", "hello", "ventas", "pedidos", "clinica", "recepcion", "taller", "tienda", "oficina", "comercial"];
+
+/** true si el email parece corporativo genérico (info@, hola@...), que es el preferente. */
+export function isGenericEmail(email: string | null): boolean | null {
+  if (!email || !email.includes("@")) return null;
+  const local = email.split("@")[0].toLowerCase();
+  return GENERIC.some((g) => local === g || local.startsWith(g + ".") || local.startsWith(g + "-") || local.startsWith(g));
+}
